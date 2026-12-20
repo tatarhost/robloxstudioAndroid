@@ -1,0 +1,56 @@
+name: Inspect Roblox Studio archive
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  inspect:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Download release archive
+        run: |
+          curl -fL --retry 3 --retry-delay 2 \
+            "https://github.com/tatarhost/robloxstudioAndroid/releases/download/zip/rs.zip" \
+            -o /tmp/rs.zip
+          ls -lh /tmp/rs.zip
+      - name: Inspect archive without executing files
+        run: |
+          python3 - <<'PY'
+          import zipfile, pathlib, collections, hashlib
+          p = pathlib.Path("/tmp/rs.zip")
+          z = zipfile.ZipFile(p)
+          entries = z.infolist()
+          print("Entries:", len(entries))
+          print("Archive bytes:", p.stat().st_size)
+          print("Top-level folders:")
+          roots = collections.Counter((x.filename.split("/", 1)[0] or "/") for x in entries)
+          for name, count in roots.most_common(100):
+              print(f"  {name}: {count}")
+          print("\nExtensions:")
+          exts = collections.Counter(pathlib.PurePosixPath(x.filename).suffix.lower() or "[no extension]" for x in entries)
+          for ext, count in exts.most_common(80):
+              print(f"  {ext}: {count}")
+          print("\nLargest files:")
+          for x in sorted(entries, key=lambda x: x.file_size, reverse=True)[:100]:
+              print(f"{x.file_size:>14}  {x.filename}")
+          print("\nLikely project/build manifests:")
+          keys = ("readme", "package.json", "settings.gradle", "build.gradle", "gradlew", "pom.xml", "cargo.toml", "pyproject.toml", "cmakelists.txt", "manifest.json", "project.godot")
+          for x in entries:
+              if any(k in x.filename.lower() for k in keys):
+                  print(" ", x.filename)
+          pathlib.Path("archive-manifest.txt").write_text(
+              "Entries: " + str(len(entries)) + "\n" +
+              "\n".join(f"{x.file_size}\t{x.filename}" for x in entries),
+              encoding="utf-8"
+          )
+          PY
+      - name: Upload archive manifest
+        uses: actions/upload-artifact@v4
+        with:
+          name: roblox-studio-archive-manifest
+          path: archive-manifest.txt
+          retention-days: 7
