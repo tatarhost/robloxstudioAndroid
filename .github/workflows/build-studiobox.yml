@@ -21,6 +21,9 @@ jobs:
           git clone --depth 1 --recurse-submodules https://github.com/brunodev85/winlator-app.git winlator-src
           cd winlator-src
           git submodule update --init --recursive
+      - name: Apply StudioBox startup integration
+        run: |
+          python3 scripts/patch-studiobox.py
       - name: Brand application
         working-directory: winlator-src
         run: |
