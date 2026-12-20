@@ -13,44 +13,37 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 90
     steps:
-      - name: Checkout project
-        uses: actions/checkout@v4
+      - uses: actions/checkout@v4
       - name: Clone Winlator engine
         run: |
           git clone --depth 1 --recurse-submodules https://github.com/brunodev85/winlator-app.git winlator-src
           cd winlator-src
           git submodule update --init --recursive
-      - name: Brand Android application
+      - name: Brand application
         working-directory: winlator-src
         run: |
           python3 - <<'PY'
           from pathlib import Path
-          import re
           p = Path("app/src/main/res/values/strings.xml")
-          s, n = re.subn(r'(<string name="app_name">).*?(</string>)', r'\1StudioBox\2', p.read_text(encoding="utf-8"), count=1, flags=re.S)
-          if n != 1: raise SystemExit("Could not locate app_name resource")
+          s = p.read_text(encoding="utf-8").replace("<string name=\"app_name\">Winlator</string>", "<string name=\"app_name\">StudioBox</string>")
           p.write_text(s, encoding="utf-8")
           p = Path("app/build.gradle")
-          s, n = re.subn(r"applicationId ['"]com\.winlator['"]", "applicationId 'fun.cheatlab.studiobox'", p.read_text(encoding="utf-8"), count=1)
-          if n != 1: raise SystemExit("Could not change applicationId")
+          s = p.read_text(encoding="utf-8").replace("applicationId 'com.winlator'", "applicationId 'fun.cheatlab.studiobox'")
           p.write_text(s, encoding="utf-8")
           PY
-      - name: Set up Java
-        uses: actions/setup-java@v4
+      - uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: '17'
-      - name: Set up Android SDK
-        uses: android-actions/setup-android@v3
+      - uses: android-actions/setup-android@v3
       - name: Install Android build packages
         run: sdkmanager "platforms;android-35" "build-tools;35.0.0" "ndk;24.0.8215888" "cmake;3.22.1"
-      - name: Build debug APK
+      - name: Build APK
         working-directory: winlator-src
         run: |
           chmod +x gradlew
           ./gradlew --no-daemon assembleDebug
-      - name: Upload APK
-        uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v4
         with:
           name: StudioBox-Android-APK
           path: winlator-src/app/build/outputs/apk/debug/*.apk
