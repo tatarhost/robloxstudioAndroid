@@ -12,6 +12,8 @@ jobs:
   build:
     runs-on: ubuntu-latest
     timeout-minutes: 90
+    env:
+      ANDROID_HOME: /usr/local/lib/android/sdk
     steps:
       - uses: actions/checkout@v4
       - name: Clone Winlator engine
@@ -25,7 +27,7 @@ jobs:
           python3 - <<'PY'
           from pathlib import Path
           p = Path("app/src/main/res/values/strings.xml")
-          s = p.read_text(encoding="utf-8").replace("<string name=\"app_name\">Winlator</string>", "<string name=\"app_name\">StudioBox</string>")
+          s = p.read_text(encoding="utf-8").replace("<string name=\\"app_name\\">Winlator</string>", "<string name=\\"app_name\\">StudioBox</string>")
           p.write_text(s, encoding="utf-8")
           p = Path("app/build.gradle")
           s = p.read_text(encoding="utf-8").replace("applicationId 'com.winlator'", "applicationId 'fun.cheatlab.studiobox'")
@@ -35,9 +37,12 @@ jobs:
         with:
           distribution: temurin
           java-version: '17'
-      - uses: android-actions/setup-android@v3
       - name: Install Android build packages
-        run: sdkmanager "platforms;android-35" "build-tools;35.0.0" "ndk;24.0.8215888" "cmake;3.22.1"
+        run: |
+          SDKMANAGER="$ANDROID_HOME/cmdline-tools/16.0/bin/sdkmanager"
+          test -x "$SDKMANAGER"
+          yes | "$SDKMANAGER" --licenses >/dev/null || true
+          "$SDKMANAGER" --install "platforms;android-35" "build-tools;35.0.0" "ndk;24.0.8215888" "cmake;3.22.1"
       - name: Build APK
         working-directory: winlator-src
         run: |
