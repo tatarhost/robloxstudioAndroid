@@ -24,15 +24,10 @@ jobs:
       - name: Brand application
         working-directory: winlator-src
         run: |
-          python3 - <<'PY'
-          from pathlib import Path
-          p = Path("app/src/main/res/values/strings.xml")
-          s = p.read_text(encoding="utf-8").replace("<string name=\\"app_name\\">Winlator</string>", "<string name=\\"app_name\\">StudioBox</string>")
-          p.write_text(s, encoding="utf-8")
-          p = Path("app/build.gradle")
-          s = p.read_text(encoding="utf-8").replace("applicationId 'com.winlator'", "applicationId 'fun.cheatlab.studiobox'")
-          p.write_text(s, encoding="utf-8")
-          PY
+          sed -i 's/>Winlator</>StudioBox</g' app/src/main/res/values/strings.xml
+          sed -i "s/applicationId 'com.winlator'/applicationId 'fun.cheatlab.studiobox'/g" app/build.gradle
+          grep -q 'StudioBox' app/src/main/res/values/strings.xml
+          grep -q 'fun.cheatlab.studiobox' app/build.gradle
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
